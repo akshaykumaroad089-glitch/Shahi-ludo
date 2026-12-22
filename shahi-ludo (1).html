@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="ur-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Shahi Ludo</title>
+<meta name="claude:search" content="A Ludo board game with a royal crown look, playable against the computer or with two to four people on one device. Roll the dice and tap a token to move it. Each match has a stake of free play coins with no cash value, and a table keeps every player’s record. Text is in Roman Urdu.">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#f3eefa;--ink:#24123f;--gold:#d4a62a;--panel:#fff;color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1b0f30;--ink:#f6edff;--panel:#2c1b4a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#1b0f30;--ink:#f6edff;--panel:#2c1b4a;color-scheme:dark}
+*{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:600 16px Nunito,system-ui,sans-serif;text-align:center}
+main{max-width:520px;margin:auto;padding:12px}
+h1{font:700 30px Cinzel,Georgia,serif;margin:4px 0 10px}
+select,button{font:800 15px Nunito,system-ui,sans-serif;background:var(--panel);color:var(--ink);border:2px solid var(--gold);border-radius:10px;padding:8px 12px;cursor:pointer}
+svg{width:100%;display:block;margin:0;border:6px solid var(--gold);border-radius:14px;background:#fffaf0}
+.row{display:flex;justify-content:space-between;margin:8px 0}
+.seat{display:flex;flex-direction:column;align-items:center;gap:4px}
+.die{width:68px;height:68px;padding:10px;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);place-items:center;border-radius:18px;border:1px solid #fff9;background:linear-gradient(145deg,#fffc 0%,transparent 45%),var(--c);box-shadow:inset 0 0 14px #fffa,inset -5px -7px 12px #0004,0 6px 12px #0005}
+.die i{width:11px;height:11px;border-radius:50%}
+.die i.on{background:#fff;box-shadow:0 1px 3px #0009}
+.die:disabled{opacity:.4;cursor:default}
+.die:enabled{outline:4px solid var(--gold);outline-offset:3px}
+.ad{border:2px dashed var(--gold);border-radius:10px;padding:14px;margin-top:8px;opacity:.7}
+#msg{min-height:48px;margin:8px}
+.t{cursor:pointer;transition:transform .14s}
+.can circle{stroke:#111;stroke-width:.12;stroke-dasharray:.2 .12}
+</style>
+</head>
+<body>
+<main>
+<h1>👑 Shahi Ludo</h1>
+<select id="mode" aria-label="Players">
+<option value="c">Computer ke saath</option><option value="2">2 khiladi</option><option value="3">3 khiladi</option><option value="4">4 khiladi</option>
+</select>
+<button id="new">Naya game</button>
+<select id="bet" aria-label="Coins ki bet"><option value="50">Bet 50 coins</option><option value="100" selected>Bet 100 coins</option><option value="200">Bet 200 coins</option></select>
+<div id="pot"></div>
+<div class="row">
+<div class="seat" id="s0">Laal<button class="die" id="d0" style="--c:#d7263d" aria-label="Laal dice"></button></div>
+<div class="seat" id="s1">Hara<button class="die" id="d1" style="--c:#178a4c" aria-label="Hara dice"></button></div>
+</div>
+<svg id="board" viewBox="0 0 15 15" role="img" aria-label="Ludo board"></svg>
+<div class="row">
+<div class="seat" id="s3"><button class="die" id="d3" style="--c:#1f5fd1" aria-label="Neela dice"></button>Neela</div>
+<div class="seat" id="s2"><button class="die" id="d2" style="--c:#e8a400" aria-label="Peela dice"></button>Peela</div>
+</div>
+<div id="msg" aria-live="polite"></div>
+<table style="width:100%;border-collapse:collapse;background:var(--panel);border-radius:10px;font-size:14px"><thead><tr><th>Khiladi</th><th>Coins</th><th>Jeet</th><th>Haar</th><th>Kul hisab</th></tr></thead><tbody id="hisab"></tbody></table>
+<p><small>Ye muft coins hain. Na khareede ja sakte hain, na paison mein badalte hain.</small></p>
+<button id="clear">Hisab saaf karein</button>
+<div class="ad">Ad ki jagah</div>
+</main>
+<script>
+const C=['#d7263d','#178a4c','#e8a400','#1f5fd1'],N=['Laal','Hara','Peela','Neela'];
+const P=[];
+const add=(x,y)=>P.push([x,y]);
+for(let x=1;x<6;x++)add(x,6);for(let y=5;y>=0;y--)add(6,y);add(7,0);
+for(let y=0;y<6;y++)add(8,y);for(let x=9;x<15;x++)add(x,6);add(14,7);add(14,8);
+for(let x=13;x>8;x--)add(x,8);for(let y=9;y<15;y++)add(8,y);add(7,14);
+for(let y=14;y>8;y--)add(6,y);for(let x=5;x>=0;x--)add(x,8);add(0,7);add(0,6);
+const H=[i=>[1+i,7],i=>[7,1+i],i=>[13-i,7],i=>[7,13-i]];
+const B=[[0,0],[9,0],[9,9],[0,9]],S=[[2,2],[4,2],[2,4],[4,4]];
+const safe=[0,8,13,21,26,34,39,47];
+const $=id=>document.getElementById(id);
+let G,gen=0;
+const fresh=()=>N.map(()=>[1000,0,0,0]);
+let A=fresh();
+try{const s=JSON.parse(localStorage.getItem('ludo'));if(s&&s.length==4)A=s}catch(e){}
+function book(){
+ $('hisab').innerHTML=A.map((a,c)=>`<tr><td style="color:${C[c]}">⬤ ${N[c]}</td><td>${a[0]}</td><td>${a[1]}</td><td>${a[2]}</td><td>${a[3]>0?'+':''}${a[3]}</td></tr>`).join('');
+ try{localStorage.setItem('ludo',JSON.stringify(A))}catch(e){}
+}
+function settle(w){
+ G.on.forEach(c=>{const win=c==w,x=win?G.bet*(G.on.length-1):-G.bet;A[c][0]+=x;A[c][3]+=x;A[c][win?1:2]++});
+ book();
+}
+const F=['4','26','246','0268','02468','023568'];
+const face=(c,n)=>$('d'+c).innerHTML=[0,1,2,3,4,5,6,7,8].map(k=>`<i class="${F[n-1].includes(k)?'on':''}"></i>`).join('');
+
+const rect=(x,y,w,h,f)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}" stroke="#4a2c75" stroke-width=".03"/>`;
+function drawBoard(){
+ let s='';
+ B.forEach(([x,y],c)=>{s+=rect(x,y,6,6,C[c])+rect(x+.8,y+.8,4.4,4.4,'#fffaf0');
+  S.forEach(([a,b])=>s+=`<circle cx="${x+a}" cy="${y+b}" r=".62" fill="${C[c]}" opacity=".3"/>`)});
+ P.forEach(([x,y],i)=>{s+=rect(x,y,1,1,i%13==0?C[i/13]:'#fffaf0');
+  if(safe.includes(i))s+=`<text x="${x+.5}" y="${y+.8}" font-size=".85" text-anchor="middle" fill="${i%13?'#b8891a':'#fff'}">★</text>`});
+ H.forEach((f,c)=>{for(let i=0;i<5;i++)s+=rect(...f(i),1,1,C[c])});
+ ['6,6 6,9','6,6 9,6','9,6 9,9','6,9 9,9'].forEach((p,c)=>s+=`<polygon points="${p} 7.5,7.5" fill="${C[c]}" stroke="#d4a62a" stroke-width=".08"/>`);
+ s+='<text x="7.5" y="7.85" font-size="1" text-anchor="middle">👑</text><g id="tokens"></g>';
+ $('board').innerHTML=s;
+}
+function spot(c,i,p){
+ if(p<0)return[B[c][0]+S[i][0],B[c][1]+S[i][1]];
+ if(p==56)return[[6.5,7.5],[7.5,6.5],[8.5,7.5],[7.5,8.5]][c];
+ const [x,y]=p>50?H[c](p-51):P[(c*13+p)%52];
+ return[x+.5,y+.5];
+}
+function makeTokens(){
+ G.on.forEach(c=>G.pos[c].forEach((_,i)=>{
+  const g=document.createElementNS('http://www.w3.org/2000/svg','g');
+  g.id=`t${c}${i}`;g.setAttribute('class','t');
+  g.innerHTML=`<circle r=".42" fill="${C[c]}" stroke="#fff" stroke-width=".1"/><path d="M-.24 .16L-.27-.18L-.11-.02L0-.25L.11-.02L.27-.18L.24 .16Z" fill="#ffe27a"/>`;
+  g.onclick=()=>{if(!G.bot(G.turn)&&c==G.turn&&G.can.includes(i))move(i)};
+  $('tokens').append(g);
+ }));
+}
+function paint(){
+ const seen={};
+ G.on.forEach(c=>G.pos[c].forEach((p,i)=>{
+  let [x,y]=spot(c,i,p);const k=x+','+y,n=seen[k]=(seen[k]||0)+1;
+  x+=(n-1)*.16;y-=(n-1)*.16;
+  const t=$(`t${c}${i}`);t.style.transform=`translate(${x}px,${y}px)`;
+  const can=c==G.turn&&G.can.includes(i);
+  t.classList.toggle('can',can);if(can)$('tokens').append(t);
+ }));
+}
+const say=m=>$('msg').textContent=m;
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+function ready(){
+ G.can=[];G.busy=false;paint();
+ const c=G.turn;
+ [0,1,2,3].forEach(k=>$('d'+k).disabled=k!=c||G.bot(c));
+ $('msg').style.color='';
+ say(`${N[c]} ki baari${G.bot(c)?' (computer)':', dice dabayein'}`);
+ if(G.bot(c)){const g=gen;setTimeout(()=>g==gen&&roll(),700)}
+}
+function next(again){
+ if(!again){G.sixes=0;G.turn=G.on[(G.on.indexOf(G.turn)+1)%G.on.length]}
+ ready();
+}
+async function roll(){
+ if(G.busy)return;G.busy=true;$('d'+G.turn).disabled=true;
+ const g=gen,c=G.turn;
+ for(let i=0;i<6;i++){face(c,1+(Math.random()*6|0));await wait(60);if(g!=gen)return}
+ const d=G.d=1+(Math.random()*6|0);face(c,d);
+ G.sixes=d==6?G.sixes+1:0;
+ G.can=G.sixes==3?[]:[0,1,2,3].filter(i=>{const p=G.pos[c][i];return p<0?d==6:p+d<=56});
+ if(!G.can.length){say(G.sixes==3?'Teen chhakkay! Baari khatam.':`${d} aaya, koi chaal nahi`);await wait(900);if(g==gen)next(false);return}
+ paint();
+ const same=new Set(G.can.map(i=>G.pos[c][i])).size==1;
+ if(G.bot(c)){await wait(500);if(g==gen)move(best())}
+ else if(same)move(G.can[0]);
+ else say(`${d} aaya, chamakti goti chunein`);
+}
+function victims(c,p){
+ if(p<0||p>50)return[];
+ const k=(c*13+p)%52;if(safe.includes(k))return[];
+ const out=[];
+ G.on.forEach(o=>o!=c&&G.pos[o].forEach((q,i)=>{if(q>=0&&q<=50&&(o*13+q)%52==k)out.push([o,i])}));
+ return out;
+}
+function best(){
+ const c=G.turn;
+ const score=i=>{const p=G.pos[c][i],n=p<0?0:p+G.d;
+  return (victims(c,n).length?100:0)+(n==56?80:0)+(p<0?60:0)+(n>50&&p<=50?40:0)+(n<=50&&safe.includes((c*13+n)%52)?30:0)+n/10};
+ return G.can.reduce((a,b)=>score(b)>score(a)?b:a);
+}
+async function move(i){
+ const g=gen,c=G.turn,d=G.d;G.can=[];
+ let p=G.pos[c][i];const end=p<0?0:p+d;
+ while(p<end){p=p<0?0:p+1;G.pos[c][i]=p;paint();await wait(160);if(g!=gen)return}
+ const v=victims(c,end);v.forEach(([o,j])=>G.pos[o][j]=-1);paint();
+ if(G.pos[c].every(q=>q==56)){settle(c);say(`👑 ${N[c]} jeet gaya! Pot ke ${G.bet*G.on.length} coins mile.`);$('msg').style.color=C[c];return}
+ if(v.length){say('Goti kaat di! Dobara baari.');await wait(700);if(g!=gen)return}
+ next(d==6||v.length>0||end==56);
+}
+function start(){
+ gen++;const m=$('mode').value;
+ const on=m=='2'?[0,2]:m=='3'?[0,1,2]:[0,1,2,3];
+ G={on,turn:0,sixes:0,busy:false,can:[],pos:[0,1,2,3].map(()=>[-1,-1,-1,-1]),bot:c=>m=='c'&&c!=0,bet:+$('bet').value};
+ on.forEach(c=>{if(A[c][0]<G.bet)A[c][0]=1000});
+ $('pot').textContent=`Pot: ${G.bet*on.length} coins`;book();
+ [0,1,2,3].forEach(c=>{face(c,5);$('s'+c).style.visibility=on.includes(c)?'visible':'hidden'});drawBoard();makeTokens();ready();
+}
+[0,1,2,3].forEach(c=>$('d'+c).onclick=roll);$('new').onclick=start;$('bet').onchange=start;
+$('clear').onclick=e=>{const b=e.target;if(b.dataset.sure){A=fresh();book();delete b.dataset.sure;b.textContent='Hisab saaf karein'}else{b.dataset.sure=1;b.textContent='Pakka? Dobara dabayein'}};$('mode').onchange=start;
+start();
+</script>
+</body>
+</html>
