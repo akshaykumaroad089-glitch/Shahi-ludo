@@ -2,7 +2,7 @@ name: Build APK
 on: [push, workflow_dispatch]
 env:
   # Release se pehle apni AdMob APP ID (~ wali) yahan likhein
-  ADMOB_APP_ID: ca-app-pub-3940256099942544~3347511713
+  :  ADMOB_APP_ID: ca-app-pub-8922916995748009~1476636996
 jobs:
   apk:
     runs-on: ubuntu-latest
