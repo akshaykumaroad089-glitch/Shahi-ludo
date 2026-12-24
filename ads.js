@@ -1,7 +1,8 @@
 // Release se pehle: apni AdMob unit IDs yahan likhein aur TESTING=false karein
+  // Asli unit IDs lag chuki hain. TESTING=false sirf release ke waqt karein
 const TESTING = true;
-const BANNER_ID = 'ca-app-pub-3940256099942544/9214589741'; // Google test ID
-const FULL_ID = 'ca-app-pub-3940256099942544/1033173712';   // Google test ID
+const BANNER_ID = 'ca-app-pub-8922916995748009/2249653456';
+const FULL_ID = 'ca-app-pub-8922916995748009/1696128842';  // Google test ID
 
 const AdMob = window.Capacitor?.Plugins?.AdMob;
 let loaded = false;
