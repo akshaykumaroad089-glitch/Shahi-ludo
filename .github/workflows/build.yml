@@ -1,20 +1,23 @@
 name: Build APK
 on: [push, workflow_dispatch]
 env:
-  # Release se pehle apni AdMob APP ID (~ wali) yahan likhein
-  :  ADMOB_APP_ID: ca-app-pub-8922916995748009~1476636996
+  ADMOB_APP_ID: ca-app-pub-8922916995748009~1476636996
 jobs:
   apk:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: { node-version: 22 }
+        with:
+          node-version: 22
       - uses: actions/setup-java@v4
-        with: { distribution: temurin, java-version: 21 }
+        with:
+          distribution: temurin
+          java-version: 21
       - name: Project banayein
         run: |
-          mkdir www && cp index.html ads.js www/
+          mkdir www
+          cp index.html ads.js www/
           npm init -y
           npm install @capacitor/core@8 @capacitor/cli@8 @capacitor/android@8 @capacitor-community/admob@8
           echo '{"appId":"com.shahiludo.game","appName":"Shahi Ludo","webDir":"www"}' > capacitor.config.json
