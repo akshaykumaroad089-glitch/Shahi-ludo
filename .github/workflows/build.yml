@@ -24,6 +24,10 @@ jobs:
           npx cap add android
           sed -i "s#</application>#<meta-data android:name=\"com.google.android.gms.ads.APPLICATION_ID\" android:value=\"$ADMOB_APP_ID\"/></application>#" android/app/src/main/AndroidManifest.xml
           npx cap sync android
+          mkdir assets
+          cp logo.png assets/
+          npm install @capacitor/assets
+          npx capacitor-assets generate --android
       - name: APK
         run: cd android && ./gradlew assembleDebug
       - uses: actions/upload-artifact@v4
