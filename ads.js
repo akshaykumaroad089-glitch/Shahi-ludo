@@ -58,3 +58,4 @@ async function showAd() {
     document.querySelector('main').appendChild(b);
   } catch (e) { showError('Privacy', e); }
 })();
+setTimeout(showAd, 10000);
