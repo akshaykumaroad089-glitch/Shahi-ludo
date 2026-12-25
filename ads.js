@@ -47,3 +47,14 @@ async function showAd() {
   } catch (e) { showError('Banner', e); }
   loadAd();
 })();
+(async () => {
+  if (!AdMob) return;
+  try {
+    const c = await AdMob.requestConsentInfo();
+    if (c.privacyOptionsRequirementStatus !== 'REQUIRED') return;
+    const b = document.createElement('button');
+    b.textContent = 'Privacy settings';
+    b.onclick = () => AdMob.showPrivacyOptionsForm().catch(e => showError('Privacy', e));
+    document.querySelector('main').appendChild(b);
+  } catch (e) { showError('Privacy', e); }
+})();
